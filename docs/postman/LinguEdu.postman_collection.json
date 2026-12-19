@@ -1,0 +1,1244 @@
+{
+  "info": {
+    "name": "LinguEdu Server API",
+    "description": "End-to-end run of the LinguEdu REST API: registration, admin verification, login, lesson, quiz, progress, certification exam and admin dashboard. Every run uses a new member email, so it can be repeated on the same database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('API is working', () => pm.expect(pm.response.json().message).to.eql('API is working'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/check",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "check"
+          ]
+        }
+      }
+    },
+    {
+      "name": "List packages",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has packages', () => pm.expect(pm.response.json().data.length).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/paket",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "paket"
+          ]
+        }
+      }
+    },
+    {
+      "name": "List languages",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/bahasa",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "bahasa"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Register for a course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('memberId', j.user.id);",
+              "pm.collectionVariables.set('courseId', j.kursus.id_course);",
+              "pm.test('Password is not returned', () => pm.expect(j.user.password).to.be.undefined);"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('runId', Date.now());"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/registrasi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "registrasi"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Member\",\n  \"email\": \"member{{runId}}@linguedu.test\",\n  \"password\": \"rahasia123\",\n  \"id_paket\": 1,\n  \"id_bahasa\": 1,\n  \"metode_bayar\": \"Transfer BCA\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Register again with same email (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('Validation errors', () => pm.expect(pm.response.json().errors).to.have.property('email'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/registrasi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "registrasi"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Member\",\n  \"email\": \"member{{runId}}@linguedu.test\",\n  \"password\": \"x\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Login before admin verification (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"member{{runId}}@linguedu.test\",\n  \"password\": \"rahasia123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Login with wrong password (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"member{{runId}}@linguedu.test\",\n  \"password\": \"salah\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Admin verifies the member",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Now verified', () => pm.expect(pm.response.json().user.email_verified_at).to.not.be.null);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/users/{{memberId}}/toggle-verify",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "users",
+            "{{memberId}}",
+            "toggle-verify"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Login as member",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('token', j.token);",
+              "pm.test('Returns Sanctum token', () => pm.expect(j.token).to.match(/^\\d+\\|/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"member{{runId}}@linguedu.test\",\n  \"password\": \"rahasia123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Admin creates a lesson (materi)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.collectionVariables.set('materiId', j.data.id_materi);",
+              "pm.test('Type resolved to campuran', () => pm.expect(j.data.tipe).to.eql('campuran'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/materi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "materi"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_paket\": 1,\n  \"id_bahasa\": 1,\n  \"level\": 1,\n  \"judul\": \"Postman Lesson {{runId}}\",\n  \"teks_teori\": \"Short lesson created by the Postman run.\",\n  \"url_video\": \"https://www.youtube.com/watch?v=hSTrP4Sx5yI\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Filter lessons by course and level",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/materi/filter?paket=1&bahasa=1&level=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "materi",
+            "filter"
+          ],
+          "query": [
+            {
+              "key": "paket",
+              "value": "1"
+            },
+            {
+              "key": "bahasa",
+              "value": "1"
+            },
+            {
+              "key": "level",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Admin saves theory for the lesson",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/teori",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "teori"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_materi\": \"{{materiId}}\",\n  \"overview\": \"Overview\",\n  \"kenapa_penting\": \"Why it matters\",\n  \"konsep_dasar\": \"Core concept\",\n  \"contoh_praktik\": \"Example\",\n  \"ringkasan\": \"Summary\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Admin creates a quiz with two questions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('kuisId', pm.response.json().data.id_kuis);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/kuis",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "kuis"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_materi\": \"{{materiId}}\",\n  \"soal\": [\n    {\n      \"pertanyaan\": \"Which greeting is the most formal?\",\n      \"opsi_a\": \"Hey!\",\n      \"opsi_b\": \"What's up?\",\n      \"opsi_c\": \"Good morning, sir.\",\n      \"opsi_d\": \"Yo!\",\n      \"jawaban_bnr\": \"C\"\n    },\n    {\n      \"pertanyaan\": \"Choose the correct reply to 'Nice to meet you.'\",\n      \"opsi_a\": \"Nice to meet you too.\",\n      \"opsi_b\": \"I am fine.\",\n      \"opsi_c\": \"Goodbye.\",\n      \"opsi_d\": \"Yes, please.\",\n      \"jawaban_bnr\": \"A\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Member opens the quiz by slug",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const s = pm.response.json().data.soal;",
+              "pm.collectionVariables.set('soal1', s[0].id_soal_kuis);",
+              "pm.collectionVariables.set('soal2', s[1].id_soal_kuis);",
+              "pm.test('Two questions', () => pm.expect(s.length).to.eql(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kuis/{{materiId}}-postman-lesson",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kuis",
+            "{{materiId}}-postman-lesson"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Member submits quiz with one wrong answer",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Score 50, not passed (pass mark 60)', () => { const d = pm.response.json().data; pm.expect(d.skor).to.eql(50); pm.expect(d.status).to.eql('Tidak lulus'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kuis/{{kuisId}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kuis",
+            "{{kuisId}}",
+            "submit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_member\": \"{{memberId}}\",\n  \"answers\": [\n    {\n      \"id_soal_kuis\": \"{{soal1}}\",\n      \"jawaban\": \"B\"\n    },\n    {\n      \"id_soal_kuis\": \"{{soal2}}\",\n      \"jawaban\": \"A\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Member submits quiz with all correct",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Score 100, passed', () => { const d = pm.response.json().data; pm.expect(d.skor).to.eql(100); pm.expect(d.status).to.eql('Lulus'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kuis/{{kuisId}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kuis",
+            "{{kuisId}}",
+            "submit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_member\": \"{{memberId}}\",\n  \"answers\": [\n    {\n      \"id_soal_kuis\": \"{{soal1}}\",\n      \"jawaban\": \"C\"\n    },\n    {\n      \"id_soal_kuis\": \"{{soal2}}\",\n      \"jawaban\": \"A\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Member lesson list with progress",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Passed lesson shows 100% progress', () => { const m = pm.response.json().data.find(x => x.id_materi == pm.collectionVariables.get('materiId')); pm.expect(m.progress).to.eql(100); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/member/materi-list?id_member={{memberId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "member",
+            "materi-list"
+          ],
+          "query": [
+            {
+              "key": "id_member",
+              "value": "{{memberId}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Member asks to unlock the next level",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 when every level-1 lesson is done, 403 otherwise', () => pm.expect(pm.response.code).to.be.oneOf([200,403]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/member/level-up",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "member",
+            "level-up"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_member\": \"{{memberId}}\",\n  \"current_level\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Member quiz history",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Two attempts recorded', () => pm.expect(pm.response.json().data.length).to.eql(2));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/hasil-tes?member={{memberId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "hasil-tes"
+          ],
+          "query": [
+            {
+              "key": "member",
+              "value": "{{memberId}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Admin creates certification test for the course",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('kodeTes', pm.response.json().data.kode_tes);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/sertifikasi/tes",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "sertifikasi",
+            "tes"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_paket\": 1,\n  \"id_bahasa\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Admin adds a certification question",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/sertifikasi/soal/add",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "sertifikasi",
+            "soal",
+            "add"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kode_tes\": \"{{kodeTes}}\",\n  \"pertanyaan\": \"She ___ to school every day.\",\n  \"opsi_a\": \"go\",\n  \"opsi_b\": \"goes\",\n  \"opsi_c\": \"going\",\n  \"opsi_d\": \"gone\",\n  \"jawaban_benar\": \"B\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Member gets certification questions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const d = pm.response.json().data;",
+              "pm.collectionVariables.set('certAnswers', JSON.stringify(d.soal.map(s => ({id_soal: s.id_soal, jawaban: s.jawaban_benar}))));",
+              "pm.test('Not taken yet', () => pm.expect(d.already_taken).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sertifikasi/soal?id_member={{memberId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sertifikasi",
+            "soal"
+          ],
+          "query": [
+            {
+              "key": "id_member",
+              "value": "{{memberId}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Member submits certification exam",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Passed with KKM 70', () => { const d = pm.response.json().data; pm.expect(d.status).to.eql('Lulus'); pm.expect(d.kkm).to.eql(70); });"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.request.body.update(JSON.stringify({id_member: Number(pm.collectionVariables.get('memberId')), answers: JSON.parse(pm.collectionVariables.get('certAnswers'))}));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sertifikasi/{{kodeTes}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sertifikasi",
+            "{{kodeTes}}",
+            "submit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Certification exam can only be taken once (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+              "pm.test('already_taken flag', () => pm.expect(pm.response.json().data.already_taken).to.eql(true));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.request.body.update(JSON.stringify({id_member: Number(pm.collectionVariables.get('memberId')), answers: JSON.parse(pm.collectionVariables.get('certAnswers'))}));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/sertifikasi/{{kodeTes}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "sertifikasi",
+            "{{kodeTes}}",
+            "submit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Admin dashboard summary",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has chart data', () => pm.expect(pm.response.json()).to.have.keys('pending_verifications','total_members','new_members_this_week','paket','bahasa','kursus'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/dashboard/summary",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "dashboard",
+            "summary"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Admin lists users",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "users"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "courseId",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "materiId",
+      "value": ""
+    },
+    {
+      "key": "kuisId",
+      "value": ""
+    },
+    {
+      "key": "soal1",
+      "value": ""
+    },
+    {
+      "key": "soal2",
+      "value": ""
+    },
+    {
+      "key": "kodeTes",
+      "value": ""
+    },
+    {
+      "key": "certAnswers",
+      "value": ""
+    }
+  ]
+}
