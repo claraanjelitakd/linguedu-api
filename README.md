@@ -13,7 +13,7 @@ This repository is the Laravel API and the PostgreSQL schema. The web interface 
 [![PHP](https://img.shields.io/badge/PHP-8.2-C2457E?style=for-the-badge&logo=php&logoColor=white)](#tech-stack)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-A0407E?style=for-the-badge&logo=postgresql&logoColor=white)](#database-design-erd)
 [![Sanctum](https://img.shields.io/badge/Auth-Sanctum-8E4FB8?style=for-the-badge)](#authentication)
-[![Postman](https://img.shields.io/badge/Postman-26_requests_passing-7A4A8E?style=for-the-badge&logo=postman&logoColor=white)](#testing)
+[![Postman](https://img.shields.io/badge/Postman-30_requests_passing-7A4A8E?style=for-the-badge&logo=postman&logoColor=white)](#testing)
 
 <img src="docs/api-demo.png" alt="A real request to POST /api/kuis/1/submit with the raw JSON body on the left and the 201 Created raw JSON response on the right, showing score 100 and status Lulus." width="100%">
 
@@ -336,8 +336,13 @@ created from the admin pages or with the [Postman collection](#testing).
 ## Authentication
 
 `POST /api/login` returns a Sanctum token (`"token": "1|..."`). Send it as `Authorization: Bearer <token>` to the
-routes inside the `auth:sanctum` group (`/api/admin/profile`, `/api/admin/logout`). The other routes, including the
-admin CRUD routes, do not check the token yet; see [Known issues](#known-issues).
+protected routes:
+
+- **Admin**: every `/api/admin/...` route needs the token of a user with the `admin` role. Without a token the answer
+  is `401`, with a member's token `403`. `/api/admin/profile` and `/api/admin/logout` accept any signed-in user.
+- **Member**: lessons list, level-up, quiz, exam and quiz history need a token. The member is always taken from the
+  token; an `id_member` in the request is ignored.
+- **Public**: health check, packages, languages, registration, login, and single lesson, video and theory pages.
 
 ## API reference
 
@@ -345,6 +350,8 @@ Base URL: `http://127.0.0.1:8000/api`. All responses are JSON. Send `Accept: app
 come back as `422` JSON instead of a redirect.
 
 ### Public and member
+
+Rows marked 🔒 need a token.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -354,21 +361,24 @@ come back as `422` JSON instead of a redirect.
 | POST | `/registrasi` | Register a member for a package + language (JSON or multipart with `bukti_byr` image) |
 | POST | `/register` | Plain account sign-up without a course |
 | POST | `/login` | Log in, returns a Sanctum token |
-| GET | `/member/materi-list?id_member=` | Lessons of the member's course with progress per lesson |
+| GET | `/member/materi-list` | 🔒 Lessons of the member's course with progress per lesson |
 | GET | `/materi/{slug}` | One lesson (video) |
 | GET | `/member/video/{slug}` | Same as above, used by the video page |
 | GET | `/teori/{slug}` | Lesson with its structured theory |
-| GET | `/kuis/{slug}` | Lesson with its quiz and questions |
-| POST | `/kuis/{id_kuis}/submit` | Grade a quiz attempt |
-| POST | `/member/level-up` | Unlock the next level when every lesson in the current one is complete |
-| GET | `/sertifikasi/soal?id_member=` | Certification questions for the member's course |
-| POST | `/sertifikasi/{kode_tes}/submit` | Grade the certification exam (one attempt) |
-| GET | `/admin/dashboard/summary` | Dashboard numbers and chart series |
+| GET | `/kuis/{slug}` | 🔒 Lesson with its quiz and questions, without the answer key |
+| POST | `/kuis/{id_kuis}/submit` | 🔒 Grade a quiz attempt |
+| POST | `/member/level-up` | 🔒 Unlock the next level when every lesson in the current one is complete |
+| GET | `/member/hasil-tes` | 🔒 The member's own quiz history |
+| GET | `/sertifikasi/soal` | 🔒 Certification questions for the member's course, without the answer key |
+| POST | `/sertifikasi/{kode_tes}/submit` | 🔒 Grade the certification exam (one attempt) |
 
 ### Admin (`/admin` prefix)
 
+All need an admin token, except the Profile row, which needs any signed-in user.
+
 | Resource | Endpoints |
 |---|---|
+| Dashboard | `GET /dashboard/summary` |
 | Users | `GET /users` · `POST /users` · `PUT /users/{id}` · `DELETE /users/{id}` · `PATCH /users/{id}/toggle-verify` |
 | Packages | `GET /paket` · `GET /paket/{id}` · `POST /paket` · `PUT /paket/{id}` · `DELETE /paket/{id}` |
 | Languages | `GET /bahasa` · `GET /bahasa/{id}` · `POST /bahasa` · `PUT /bahasa/{id}` · `DELETE /bahasa/{id}` |
@@ -535,6 +545,7 @@ The admin activates the account:
 
 ```http
 PATCH /api/admin/users/3/toggle-verify
+Authorization: Bearer <admin token>
 Accept: application/json
 ```
 Response `200 OK`
@@ -584,6 +595,7 @@ Response `200 OK`
 
 ```http
 POST /api/admin/materi
+Authorization: Bearer <admin token>
 Accept: application/json
 Content-Type: application/json
 
@@ -615,6 +627,7 @@ Response `201 Created`
 
 ```http
 POST /api/admin/teori
+Authorization: Bearer <admin token>
 Accept: application/json
 Content-Type: application/json
 
@@ -645,6 +658,7 @@ Response `201 Created`
 
 ```http
 POST /api/admin/kuis
+Authorization: Bearer <admin token>
 Accept: application/json
 Content-Type: application/json
 
@@ -698,6 +712,7 @@ Response `201 Created`
 
 ```http
 GET /api/kuis/1-greetings-and-introductions
+Authorization: Bearer <member token>
 Accept: application/json
 ```
 Response `200 OK`
@@ -726,7 +741,6 @@ Response `200 OK`
         "id_soal_kuis": 1,
         "id_kuis": 1,
         "pertanyaan": "Which greeting is the most formal?",
-        "jawaban_bnr": "C",
         "opsi_a": "Hey!",
         "opsi_b": "What's up?",
         "opsi_c": "Good morning, sir.",
@@ -745,11 +759,11 @@ A wrong answer on one of two questions scores 50 and does not pass (pass mark 60
 
 ```http
 POST /api/kuis/2/submit
+Authorization: Bearer <member token>
 Accept: application/json
 Content-Type: application/json
 
 {
-  "id_member": 3,
   "answers": [
     {
       "id_soal_kuis": 3,
@@ -789,11 +803,11 @@ Response `201 Created`
 
 ```http
 POST /api/kuis/2/submit
+Authorization: Bearer <member token>
 Accept: application/json
 Content-Type: application/json
 
 {
-  "id_member": 3,
   "answers": [
     {
       "id_soal_kuis": 3,
@@ -834,7 +848,8 @@ Response `201 Created`
 ### 6. Lesson list with progress
 
 ```http
-GET /api/member/materi-list?id_member=3
+GET /api/member/materi-list
+Authorization: Bearer <member token>
 Accept: application/json
 ```
 Response `200 OK`
@@ -881,11 +896,11 @@ Trimmed to the first three lessons.
 
 ```http
 POST /api/member/level-up
+Authorization: Bearer <member token>
 Accept: application/json
 Content-Type: application/json
 
 {
-  "id_member": 3,
   "current_level": 1
 }
 ```
@@ -899,11 +914,11 @@ Response `200 OK`
 
 ```http
 POST /api/member/level-up
+Authorization: Bearer <member token>
 Accept: application/json
 Content-Type: application/json
 
 {
-  "id_member": 3,
   "current_level": 2
 }
 ```
@@ -918,11 +933,11 @@ Response `403 Forbidden`
 
 ```http
 POST /api/sertifikasi/1/submit
+Authorization: Bearer <member token>
 Accept: application/json
 Content-Type: application/json
 
 {
-  "id_member": 6,
   "answers": [
     {
       "id_soal": 1,
@@ -956,11 +971,11 @@ Response `201 Created`
 
 ```http
 POST /api/sertifikasi/1/submit
+Authorization: Bearer <member token>
 Accept: application/json
 Content-Type: application/json
 
 {
-  "id_member": 6,
   "answers": [
     {
       "id_soal": 1,
@@ -986,6 +1001,7 @@ Response `422 Unprocessable Content`
 
 ```http
 GET /api/admin/dashboard/summary
+Authorization: Bearer <admin token>
 Accept: application/json
 ```
 Response `200 OK`
@@ -1041,7 +1057,7 @@ Response `200 OK`
 
 [`docs/postman/LinguEdu.postman_collection.json`](docs/postman/LinguEdu.postman_collection.json) walks through the
 whole flow with assertions: registration, duplicate registration (422), login before activation (403), wrong password
-(401), activation, login, lesson, theory, quiz, a failed and a passed attempt, progress, level unlock, certification
+(401), admin endpoints without a token (401) and with a member token (403), activation, login, lesson, theory, quiz, a failed and a passed attempt, progress, level unlock, certification
 test and questions, exam submission, second attempt (422), dashboard and user list.
 
 Each run registers a new member (`member<timestamp>@linguedu.test`), so it can be repeated on the same database.
@@ -1051,19 +1067,20 @@ php artisan serve --port=8000          # in another terminal
 npx newman run docs/postman/LinguEdu.postman_collection.json
 ```
 
-Result on a fresh database (PostgreSQL 16, `migrate:fresh --seed`), and again on a database that already held data:
+Result on a fresh database (`migrate:fresh --seed`). This run used MySQL 8.4 with two PostgreSQL-only migrations adapted:
 
 ```text
 │              iterations │                 1 │                 0 │
-│                requests │                26 │                 0 │
-│            test-scripts │                26 │                 0 │
+│                requests │                30 │                 0 │
+│            test-scripts │                30 │                 0 │
 │      prerequest-scripts │                 3 │                 0 │
-│              assertions │                42 │                 0 │
+│              assertions │                48 │                 0 │
 ```
 
 ### PHPUnit
 
-Only the default Laravel example tests exist (`php artisan test`: 2 passed).
+`php artisan test`: 9 passed. They check that every admin endpoint rejects guests and members, that member endpoints need a
+token, and that quizzes and exams hide the answer key and save results for the token owner.
 
 ### Screenshots from the same run
 
@@ -1077,13 +1094,11 @@ More screens are in the [front-end README](https://github.com/claraanjelitakd/li
 
 ## Known issues
 
-Found while running and testing the code for this documentation. The code is unchanged; these are notes for a future fix.
+Found while running and testing the code for this documentation. These are still open; the missing login checks and the exposed answer keys have been fixed.
 
 | Area | Issue |
 |---|---|
-| Security | Admin routes (`/api/admin/...`) have no `auth:sanctum` or role check, so anyone who can reach the API can create, edit or delete data. |
-| Security | Member endpoints take `id_member` from the request body or query instead of the token, so one member can submit quizzes or read results for another. |
-| Security | `GET /api/kuis/{slug}` and `GET /api/sertifikasi/soal` return the answer key (`jawaban_bnr`, `jawaban_benar`) to the member's browser. |
+| Certification | `POST /api/sertifikasi/{kode_tes}/submit` does not check that the member finished Level 3 or belongs to that course; only the front end does. |
 | Broken route | `PUT /api/admin/sertifikasi/tes/{kode_tes}` returns 500: `UjiSertifikasiController::update()` does not exist. |
 | Broken route | `GET /api/admin/profile` returns 500: `ProfileController::show()` does not exist (the second route definition overrides the working closure). `PUT /api/admin/profile` reads `session('user')`, which an API request does not have. |
 | Broken route | `DELETE /api/admin/template-sertifikat/{id}` returns 500: `TemplateSertifikatController::destroy()` does not exist. |

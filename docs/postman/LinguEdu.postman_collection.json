@@ -310,6 +310,84 @@
       }
     },
     {
+      "name": "Admin endpoint without token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "users"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Login as admin",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"admin@gmail.com\",\n  \"password\": \"password123\"\n}"
+        }
+      }
+    },
+    {
       "name": "Admin verifies the member",
       "event": [
         {
@@ -345,6 +423,16 @@
             "users",
             "{{memberId}}",
             "toggle-verify"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
           ]
         }
       }
@@ -398,6 +486,53 @@
       }
     },
     {
+      "name": "Admin endpoint with member token (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/admin/users",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "users"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
       "name": "Admin creates a lesson (materi)",
       "event": [
         {
@@ -443,6 +578,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -495,6 +640,16 @@
               "value": "1"
             }
           ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -541,6 +696,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -588,6 +753,53 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Quiz without token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/kuis/1-x",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "kuis",
+            "1-x"
+          ]
         }
       }
     },
@@ -603,7 +815,8 @@
               "const s = pm.response.json().data.soal;",
               "pm.collectionVariables.set('soal1', s[0].id_soal_kuis);",
               "pm.collectionVariables.set('soal2', s[1].id_soal_kuis);",
-              "pm.test('Two questions', () => pm.expect(s.length).to.eql(2));"
+              "pm.test('Two questions', () => pm.expect(s.length).to.eql(2));",
+              "pm.test('Answer key is not returned', () => pm.expect(pm.response.text()).to.not.include('jawaban_b'));"
             ]
           }
         }
@@ -628,6 +841,16 @@
           "path": [
             "kuis",
             "{{materiId}}-postman-lesson"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
           ]
         }
       }
@@ -671,12 +894,22 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id_member\": \"{{memberId}}\",\n  \"answers\": [\n    {\n      \"id_soal_kuis\": \"{{soal1}}\",\n      \"jawaban\": \"B\"\n    },\n    {\n      \"id_soal_kuis\": \"{{soal2}}\",\n      \"jawaban\": \"A\"\n    }\n  ]\n}",
+          "raw": "{\n  \"answers\": [\n    {\n      \"id_soal_kuis\": \"{{soal1}}\",\n      \"jawaban\": \"B\"\n    },\n    {\n      \"id_soal_kuis\": \"{{soal2}}\",\n      \"jawaban\": \"A\"\n    }\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -719,12 +952,22 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id_member\": \"{{memberId}}\",\n  \"answers\": [\n    {\n      \"id_soal_kuis\": \"{{soal1}}\",\n      \"jawaban\": \"C\"\n    },\n    {\n      \"id_soal_kuis\": \"{{soal2}}\",\n      \"jawaban\": \"A\"\n    }\n  ]\n}",
+          "raw": "{\n  \"answers\": [\n    {\n      \"id_soal_kuis\": \"{{soal1}}\",\n      \"jawaban\": \"C\"\n    },\n    {\n      \"id_soal_kuis\": \"{{soal2}}\",\n      \"jawaban\": \"A\"\n    }\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -755,18 +998,22 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/member/materi-list?id_member={{memberId}}",
+          "raw": "{{baseUrl}}/member/materi-list",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
             "member",
             "materi-list"
-          ],
-          "query": [
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
             {
-              "key": "id_member",
-              "value": "{{memberId}}"
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
             }
           ]
         }
@@ -809,12 +1056,22 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"id_member\": \"{{memberId}}\",\n  \"current_level\": 1\n}",
+          "raw": "{\n  \"current_level\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -845,18 +1102,22 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/admin/hasil-tes?member={{memberId}}",
+          "raw": "{{baseUrl}}/member/hasil-tes",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "admin",
+            "member",
             "hasil-tes"
-          ],
-          "query": [
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
             {
-              "key": "member",
-              "value": "{{memberId}}"
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
             }
           ]
         }
@@ -907,6 +1168,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -955,6 +1226,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -968,8 +1249,10 @@
             "exec": [
               "pm.test('Status is 200', () => pm.response.to.have.status(200));",
               "const d = pm.response.json().data;",
-              "pm.collectionVariables.set('certAnswers', JSON.stringify(d.soal.map(s => ({id_soal: s.id_soal, jawaban: s.jawaban_benar}))));",
-              "pm.test('Not taken yet', () => pm.expect(d.already_taken).to.eql(false));"
+              "// The answer key is not sent to members. The question added above has answer B.",
+              "pm.collectionVariables.set('certAnswers', JSON.stringify(d.soal.map(s => ({id_soal: s.id_soal, jawaban: 'B'}))));",
+              "pm.test('Not taken yet', () => pm.expect(d.already_taken).to.eql(false));",
+              "pm.test('Answer key is not returned', () => pm.expect(pm.response.text()).to.not.include('jawaban_b'));"
             ]
           }
         }
@@ -987,18 +1270,22 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/sertifikasi/soal?id_member={{memberId}}",
+          "raw": "{{baseUrl}}/sertifikasi/soal",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
             "sertifikasi",
             "soal"
-          ],
-          "query": [
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
             {
-              "key": "id_member",
-              "value": "{{memberId}}"
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
             }
           ]
         }
@@ -1022,7 +1309,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.request.body.update(JSON.stringify({id_member: Number(pm.collectionVariables.get('memberId')), answers: JSON.parse(pm.collectionVariables.get('certAnswers'))}));"
+              "pm.request.body.update(JSON.stringify({answers: JSON.parse(pm.collectionVariables.get('certAnswers'))}));"
             ]
           }
         }
@@ -1058,6 +1345,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -1079,7 +1376,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.request.body.update(JSON.stringify({id_member: Number(pm.collectionVariables.get('memberId')), answers: JSON.parse(pm.collectionVariables.get('certAnswers'))}));"
+              "pm.request.body.update(JSON.stringify({answers: JSON.parse(pm.collectionVariables.get('certAnswers'))}));"
             ]
           }
         }
@@ -1115,6 +1412,16 @@
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -1154,6 +1461,16 @@
             "dashboard",
             "summary"
           ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
         }
       }
     },
@@ -1190,6 +1507,16 @@
           "path": [
             "admin",
             "users"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
           ]
         }
       }
@@ -1238,6 +1565,10 @@
     },
     {
       "key": "certAnswers",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
       "value": ""
     }
   ]
