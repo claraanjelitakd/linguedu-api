@@ -1082,9 +1082,9 @@ Result on a fresh database (`migrate:fresh --seed`). This run used MySQL 8.4 wit
 `php artisan test`: 9 passed. They check that every admin endpoint rejects guests and members, that member endpoints need a
 token, and that quizzes and exams hide the answer key and save results for the token owner.
 
-### Screenshots from the same run
+### Screenshots of the front end
 
-The front end was run against this API and database to check the data end to end.
+The redesigned front end running against this API on a local MySQL 8.4 database with demo data.
 
 | Admin dashboard (`/api/admin/dashboard/summary`) | Member lessons (`/api/member/materi-list`) |
 |---|---|
