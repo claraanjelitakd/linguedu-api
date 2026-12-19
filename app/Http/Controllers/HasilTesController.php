@@ -33,6 +33,20 @@ class HasilTesController extends Controller
         ]);
     }
 
+    // GET /api/member/hasil-tes
+    // Riwayat kuis milik member yang login, id diambil dari token
+    public function milikMember(Request $request)
+    {
+        $hasil = HasilTes::with('kuis.materi.course')
+            ->where('id_member', $request->user()->id)
+            ->orderByDesc('tanggal')
+            ->get();
+
+        return response()->json([
+            'data' => $hasil,
+        ]);
+    }
+
     // POST /api/admin/kuis/{id_kuis}/submit
     public function submit(Request $request, $id_kuis)
     {
