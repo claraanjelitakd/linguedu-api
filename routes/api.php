@@ -27,7 +27,6 @@ use App\Http\Controllers\HasilSertifikasiController;
 Route::get('/check', function () {
     return response()->json(['message' => 'API is working']);
 });
-Route::get('admin/dashboard/summary', [AdminDashboardController::class, 'summary']);
 Route::get('/teori/{slug}', [TeoriController::class, 'showBySlug']);
 
 // Auth public
@@ -56,8 +55,31 @@ Route::post('/kuis/{id_kuis}/submit', [HasilTesController::class, 'submit']);
 Route::get('/sertifikasi/soal', [HasilSertifikasiController::class, 'getSoalForMember']);
 Route::post('/sertifikasi/{kode_tes}/submit', [HasilSertifikasiController::class, 'submit']);
 
-// Versi API
+// Riwayat kuis milik member yang login
+Route::middleware('auth:sanctum')->get('/member/hasil-tes', [HasilTesController::class, 'milikMember']);
+
+// Akun sendiri: cukup login, semua role
 Route::prefix('/admin')->group(function () {
+    // Protected routes (harus login pakai Sanctum)
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/profile', function (Request $request) {
+            return response()->json($request->user());
+        });
+
+        Route::post('/logout', [AuthController::class, 'logout']);
+    });
+
+    // EDIT PROFILE
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::put('/profile', [ProfileController::class, 'update']);
+    });
+});
+
+// ===== KHUSUS ADMIN: wajib token Sanctum milik user dengan role admin =====
+Route::prefix('/admin')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::get('dashboard/summary', [AdminDashboardController::class, 'summary']);
+
     // ===== ADMIN – Uji Sertifikasi =====
     Route::get('sertifikasi/tes', [UjiSertifikasiController::class, 'index']);
     Route::post('sertifikasi/tes', [UjiSertifikasiController::class, 'store']);
@@ -127,19 +149,4 @@ Route::prefix('/admin')->group(function () {
     Route::post('teori', [TeoriController::class, 'store']);
     Route::put('teori/{id}', [TeoriController::class, 'update']);
     Route::delete('teori/{id}', [TeoriController::class, 'destroy']);
-    // Protected routes (harus login pakai Sanctum)
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::get('/profile', function (Request $request) {
-            return response()->json($request->user());
-        });
-
-        Route::post('/logout', [AuthController::class, 'logout']);
-    });
-
-    // EDIT PROFILE
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::get('/profile', [ProfileController::class, 'show']);
-        Route::put('/profile', [ProfileController::class, 'update']);
-    });
-
 });
