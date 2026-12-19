@@ -25,7 +25,7 @@ This repository is the Laravel API and the PostgreSQL schema. The web interface 
 2. [What the API does](#what-the-api-does)
 3. [Learning flow](#learning-flow)
 4. [Tech stack](#tech-stack)
-5. [Architecture](#architecture)
+5. [Architecture (C4)](#architecture-c4)
 6. [Database design (ERD)](#database-design-erd)
 7. [Getting started](#getting-started)
 8. [Demo accounts](#demo-accounts)
@@ -34,8 +34,9 @@ This repository is the Laravel API and the PostgreSQL schema. The web interface 
 11. [Request and response examples (raw JSON)](#request-and-response-examples-raw-json)
 12. [Testing](#testing)
 13. [Known issues](#known-issues)
-14. [Project structure](#project-structure)
-15. [Team and my role](#team-and-my-role)
+14. [Development process (Agile)](#development-process-agile)
+15. [Project structure](#project-structure)
+16. [Team and my role](#team-and-my-role)
 
 ## The problem
 
@@ -117,34 +118,21 @@ flowchart LR
 | API testing | Postman collection run with Newman |
 | Front end | [linguedu-frontend](https://github.com/claraanjelitakd/linguedu-frontend) (Laravel Blade, Tailwind, Bootstrap) |
 
-## Architecture
+## Architecture (C4)
 
-The system is split into two Laravel applications. The browser talks to the front end, and the front end and its
-page scripts call this API over HTTP. Both applications point at the same PostgreSQL database, because a few front-end
-pages (member dashboard, certificate) read progress tables directly.
+The system is split into two Laravel applications. The browser talks to the
+[front end](https://github.com/claraanjelitakd/linguedu-frontend), and the front end and its page scripts call this
+API over HTTP. Both applications point at the same PostgreSQL database, because a few front-end pages (member
+dashboard, certificate) read progress tables directly.
 
-```mermaid
-flowchart LR
-    U((Member / Admin<br/>browser))
-    subgraph FE[linguedu-frontend :8001]
-        R[routes/web.php<br/>Blade views]
-        JS[Page scripts<br/>axios / fetch]
-    end
-    subgraph BE[LinguEdu Server :8000]
-        API[routes/api.php]
-        C[Controllers<br/>Auth, Materi, Kuis,<br/>HasilTes, Sertifikasi, ...]
-        M[Eloquent models]
-        S[(storage/app/public<br/>payment proofs, videos)]
-    end
-    DB[(PostgreSQL<br/>linguedu)]
-    U --> R
-    U --> JS
-    R -- Http::get / post --> API
-    JS -- JSON --> API
-    API --> C --> M --> DB
-    C --> S
-    R -. reads progress tables .-> DB
-```
+<img src="docs/diagrams/c4-1-context.svg" alt="C4 level 1, system context: Member and Admin use LinguEdu; LinguEdu embeds YouTube videos; the browser loads UI libraries from public CDNs." width="100%">
+
+<img src="docs/diagrams/c4-2-containers.svg" alt="C4 level 2, containers: front end on port 8001 and page scripts call the Server API on port 8000 over HTTP JSON; the API reads and writes PostgreSQL." width="100%">
+
+<img src="docs/diagrams/c4-3-components.svg" alt="C4 level 3, components of the Server API: routes/api.php dispatches to Auth and Users, Course content, Quiz and progress, Certification and Dashboard controllers, which use Eloquent models over PostgreSQL." width="100%">
+
+A use case diagram and walkthrough videos of the member and admin flows are in the
+[front-end README](https://github.com/claraanjelitakd/linguedu-frontend#demo).
 
 ## Database design (ERD)
 
@@ -1106,6 +1094,34 @@ Found while running and testing the code for this documentation. The code is unc
 | Setup | No `.env.example` was committed; one is added with this documentation. |
 | Routes | `GET /api/admin/kursus` is defined twice; the second definition (`KursusController@index`) wins. |
 
+## Development process (Agile)
+
+The project was run with Agile in short sprints, from mid November to mid December 2025. Each sprint shipped the
+API endpoints and the matching screens together, tested by hand in the browser and with Postman.
+
+The table is **reconstructed from the commit history** of the original repositories
+([FE_LinguEdu](https://github.com/Adhioffc/FE_LinguEdu), [Server_LinguEdu](https://github.com/Adhioffc/Server_LinguEdu)):
+the dates are commit dates and the items are what those commits delivered, grouped into one-week sprints.
+
+| Sprint | Dates | Sprint goal | Delivered | By |
+|---|---|---|---|---|
+| 1 | 17 to 23 Nov 2025 | Foundation | Laravel front-end and API projects, database schema (users, packages, languages, courses, lessons, quizzes, results, certification), repositories | Clara |
+| 2 | 24 to 30 Nov 2025 | Accounts and master data | Course registration with payment proof, login by role, user management with activation status and transaction total, payment-proof review, package and language CRUD | Clara |
+| 3 | 1 to 7 Dec 2025 | Learning content | Lesson CRUD per package, language and level with video links; quizzes with A to D questions and grading; admin dashboard with charts and pending-activation notice; certification questions and certificate template; theory and quiz page styling | Clara, with styling by Dex |
+| 4 | 8 to 15 Dec 2025 | Learning flow and certification | Level lock and unlock with lesson progress (Dex); structured theory CRUD, video upload (MP4), certification exam and results, certificate page with PDF download, progress report, final UI polish (Clara) | Clara, Dex |
+
+```mermaid
+gantt
+    title LinguEdu sprints (reconstructed from commits)
+    dateFormat YYYY-MM-DD
+    axisFormat %d %b
+    section Sprints
+    Sprint 1 Foundation                 :s1, 2025-11-17, 7d
+    Sprint 2 Accounts and master data   :s2, 2025-11-24, 7d
+    Sprint 3 Learning content           :s3, 2025-12-01, 7d
+    Sprint 4 Learning flow and certification :s4, 2025-12-08, 8d
+```
+
 ## Project structure
 
 ```text
@@ -1135,33 +1151,30 @@ docs/
   api-demo.png                      request and response preview
   postman/                          Postman collection
   screenshots/                      screens from a local run
+  diagrams/                         C4 and use case diagrams (SVG)
 ```
 
 ## Team and my role
 
-LinguEdu was built by a team of three students for a software engineering (Rekayasa Perangkat Lunak) course project,
-November to December 2025. The original repositories are
-[Adhioffc/Server_LinguEdu](https://github.com/Adhioffc/Server_LinguEdu) and
-[Adhioffc/FE_LinguEdu](https://github.com/Adhioffc/FE_LinguEdu); this repository is my copy of the server.
-A later merged and deploy-ready version is maintained at [Stylenecy/SI_LinguEdu](https://github.com/Stylenecy/SI_LinguEdu).
+LinguEdu was a three-person software engineering (Rekayasa Perangkat Lunak) course project, November to December 2025.
+The original repositories are [Adhioffc/FE_LinguEdu](https://github.com/Adhioffc/FE_LinguEdu) and
+[Adhioffc/Server_LinguEdu](https://github.com/Adhioffc/Server_LinguEdu); this repository is my copy of the server.
+A later merged, deploy-ready version is kept at [Stylenecy/SI_LinguEdu](https://github.com/Stylenecy/SI_LinguEdu).
 
-| Member | GitHub | Focus |
-|---|---|---|
-| Clara Angelita | [@claraanjelitakd](https://github.com/claraanjelitakd) | Project setup, most of the API, admin panel, certification (details below) |
-| Adhi | [@adhioffc](https://github.com/adhioffc) | Repository owner; member dashboard, profile pages, login layout |
-| Dex | [@Stylenecy](https://github.com/Stylenecy) | Level lock and unlock, lesson progress tracking, member learning UI, integration fixes |
+**I was the lead developer and built most of the system, front end and back end.** I set up both projects on
+18 Nov 2025 and wrote 29 of the 36 front-end commits and 19 of the 22 server commits (merge commits excluded):
 
-**My part.** I started both projects (first commits on 18 Nov 2025) and wrote 19 of the 23 commits in the original
-server repository. That covers:
-
-- registration with payment proof, login, and the activation rule for members
+- registration with payment proof, login by role and the member activation rule
 - user management with activation status, payment proof and transaction total
-- package and language CRUD
-- lesson CRUD across course, package and language, with YouTube links and video upload
+- package, language and lesson management, including YouTube links and MP4 upload
 - structured theory per lesson
-- quizzes and quiz grading (the progress table and level unlocking were added by Dex)
-- certification tests, certification questions, exam grading and results, certificate templates
-- the admin dashboard summary endpoint
+- quizzes and server-side grading
+- certification tests, the exam, results, certificate templates and the certificate page with PDF download
+- the admin dashboard with charts and notifications, and the member progress report
+- every admin page in the front end, and the member video, theory, exam and certificate pages
 
-I also built most of the matching screens in the front end; see the
-[front-end README](https://github.com/claraanjelitakd/linguedu-frontend#team-and-my-role).
+| Member | GitHub | Contribution (from the commit history) |
+|---|---|---|
+| Clara Angelita | [@claraanjelitakd](https://github.com/claraanjelitakd) | Lead developer, full stack: everything listed above |
+| Dex | [@Stylenecy](https://github.com/Stylenecy) | Joined in the last sprint: level lock and unlock, lesson progress tracking, and styling of the member lesson, theory and quiz pages (7 commits, 2 to 8 Dec); later made the merged deploy version |
+| Adhi | [@adhioffc](https://github.com/adhioffc) | Hosted the original repositories; profile pages and member layout in one commit (8 Dec) |
