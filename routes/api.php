@@ -43,20 +43,19 @@ Route::get('/bahasa', [AuthController::class, 'bahasa']);
 // ==========================================
 Route::get('/materi/{slug}', [MateriController::class, 'showBySlug']);
 Route::get('/member/video/{slug}', [MateriController::class, 'showBySlug']);
-Route::get('/kuis/{slug}', [KuisController::class, 'showBySlug']);
-Route::get('/member/materi-list', [MateriController::class, 'getMateriForMember']);
-Route::post('/member/level-up', [MateriController::class, 'levelUp']);
-// TAMBAHAN BARU: API Submit Kuis
-Route::post('/kuis/{id_kuis}/submit', [HasilTesController::class, 'submit']);
 
-// ================= MEMBER – UJIAN SERTIFIKASI =================
-// Ambil soal sertifikasi untuk member yang login
-// ===== MEMBER – SERTIFIKASI =====
-Route::get('/sertifikasi/soal', [HasilSertifikasiController::class, 'getSoalForMember']);
-Route::post('/sertifikasi/{kode_tes}/submit', [HasilSertifikasiController::class, 'submit']);
+// ===== WAJIB LOGIN: identitas member selalu diambil dari token =====
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/member/materi-list', [MateriController::class, 'getMateriForMember']);
+    Route::post('/member/level-up', [MateriController::class, 'levelUp']);
+    Route::get('/member/hasil-tes', [HasilTesController::class, 'milikMember']);
 
-// Riwayat kuis milik member yang login
-Route::middleware('auth:sanctum')->get('/member/hasil-tes', [HasilTesController::class, 'milikMember']);
+    Route::get('/kuis/{slug}', [KuisController::class, 'showBySlug']);
+    Route::post('/kuis/{id_kuis}/submit', [HasilTesController::class, 'submit']);
+
+    Route::get('/sertifikasi/soal', [HasilSertifikasiController::class, 'getSoalForMember']);
+    Route::post('/sertifikasi/{kode_tes}/submit', [HasilSertifikasiController::class, 'submit']);
+});
 
 // Akun sendiri: cukup login, semua role
 Route::prefix('/admin')->group(function () {

@@ -213,6 +213,9 @@ class KuisController extends Controller
             ], 404);
         }
 
+        // Kunci jawaban tidak boleh sampai ke browser member
+        $kuis->soals->makeHidden('jawaban_bnr');
+
         // 3. Kalau ada kuis, kirim materinya + info kuis + daftar soal
         return response()->json([
             'status' => 'success',
