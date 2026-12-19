@@ -53,13 +53,12 @@ class HasilTesController extends Controller
         $kuis = Kuis::with('soals')->findOrFail($id_kuis);
 
         $data = $request->validate([
-            'id_member' => 'required|integer',
             'answers' => 'required|array|min:1',
             'answers.*.id_soal_kuis' => 'required|integer',
             'answers.*.jawaban' => 'required|string',
         ]);
 
-        $idMember = $data['id_member'];
+        $idMember = $request->user()->id;
 
         // mapping soal -> jawaban benar (A/B/C/D)
         $soalMap = $kuis->soals->keyBy('id_soal_kuis');

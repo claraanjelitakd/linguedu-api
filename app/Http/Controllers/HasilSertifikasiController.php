@@ -30,13 +30,10 @@ class HasilSertifikasiController extends Controller
     }
 
     // ===== MEMBER: AMBIL SOAL UNTUK KURSUS AKTIF =====
-    // GET /api/sertifikasi/soal?id_member=4
+    // GET /api/sertifikasi/soal
     public function getSoalForMember(Request $request)
     {
-        $data = $request->validate([
-            'id_member' => 'required|integer',
-        ]);
-        $idMember = $data['id_member'];
+        $idMember = $request->user()->id;
 
         // Ambil kursus terakhir yang diikuti member ini
         $reg = RegistrasiKursus::where('id_member', $idMember)
@@ -61,6 +58,9 @@ class HasilSertifikasiController extends Controller
                 'message' => 'Belum ada ujian sertifikasi untuk kursus ini. Silakan hubungi admin.',
             ], 404);
         }
+
+        // Kunci jawaban tidak boleh sampai ke browser member
+        $uji->soalSertifikasi->makeHidden('jawaban_benar');
 
         // Cek apakah member sudah pernah ikut ujian ini
         $hasil = HasilSertifikasi::where('kode_tes', $uji->kode_tes)
@@ -88,13 +88,12 @@ class HasilSertifikasiController extends Controller
         $uji = UjiSertifikasi::with('soalSertifikasi')->findOrFail($kode_tes);
 
         $data = $request->validate([
-            'id_member' => 'required|integer',
             'answers' => 'required|array|min:1',
             'answers.*.id_soal' => 'required|integer',
             'answers.*.jawaban' => 'required|string',
         ]);
 
-        $idMember = $data['id_member'];
+        $idMember = $request->user()->id;
 
         // Cek kalau sudah pernah ikut → tolak
         $existing = HasilSertifikasi::where('kode_tes', $uji->kode_tes)

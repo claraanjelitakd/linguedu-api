@@ -271,11 +271,7 @@ class MateriController extends Controller
     // ==========================================
     public function getMateriForMember(Request $request)
     {
-        $idMember = $request->query('id_member');
-
-        if (!$idMember) {
-            return response()->json(['message' => 'ID Member diperlukan'], 400);
-        }
+        $idMember = $request->user()->id;
 
         // 1. Kursus aktif / terakhir untuk member ini
         $registrasi = RegistrasiKursus::where('id_member', $idMember)
@@ -337,11 +333,10 @@ class MateriController extends Controller
     {
         // 1. Validasi Input
         $request->validate([
-            'id_member' => 'required|integer',
             'current_level' => 'required|integer' // Level yang mau diselesaikan
         ]);
 
-        $idMember = $request->id_member;
+        $idMember = $request->user()->id;
         $levelSelesai = $request->current_level;
 
         // 2. Cari Data Registrasi Kursus
